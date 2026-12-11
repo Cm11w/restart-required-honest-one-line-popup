@@ -8,12 +8,13 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 
-// The popup, exactly as submitted. The joke is enacted, not described:
-// the second button is cut off mid-word, so the restart interrupts the
-// line the way it interrupts the message that finally says no. The one
-// trivial change the update makes (Sleep renamed to Rest) is the sting.
+// The popup, exactly as submitted (round 2 revision). One scene, read
+// once: a bank code that expires in 30 seconds against a restart that
+// takes 31, with the payment sitting in 40 unsaved tabs. The system
+// confesses it timed the race, and the second button is a false choice
+// because the code expires either way.
 const POPUP =
-  "Restart required to install updates. You were mid-sentence in the message that finally says no, 40 tabs open, nothing saved, to rename Sleep to Rest. [Restart now] [Let me finish this sen-]";
+  "Restart required: your bank code expires in 30 seconds, this restart takes 31, and your 40 unsaved tabs hold the payment. I timed it so you start over. [Restart now] [Expire anyway]";
 
 function validate(text: string): void {
   if (text.length < 1 || text.length > 199) {
@@ -35,28 +36,40 @@ function validate(text: string): void {
   }
   // Criterion 1 first: the line must read as the popup itself, opening
   // with the restart header and closing with its buttons.
-  if (!text.startsWith("Restart required to install updates.")) {
+  if (!text.startsWith("Restart required:")) {
     throw new Error("text must open with the popup header");
   }
   if (!text.includes("[Restart now]")) {
     throw new Error("text must carry the Restart now button");
   }
-  // The enacted interruption: the plea button is cut off mid-word.
-  if (!text.endsWith("[Let me finish this sen-]")) {
-    throw new Error("text must end with the cut-off plea button");
+  // The false choice: the code expires either way, so the second
+  // button offers nothing.
+  if (!text.endsWith("[Expire anyway]")) {
+    throw new Error("text must end with the false-choice button");
   }
-  // Comedic timing guard: the restart lands mid-sentence, inside the
-  // message that finally says no, not at some idle moment.
-  if (!text.includes("mid-sentence in the message that finally says no")) {
-    throw new Error("text must land mid-sentence in the message");
+  // Painful realism guards: the expiring bank code, the payment it
+  // guards, and the 40 unsaved tabs holding it.
+  if (!text.includes("bank code expires in 30 seconds")) {
+    throw new Error("text must name the expiring bank code");
   }
-  // Painful realism and specificity guards: the 40 tabs of the brief and
-  // the one trivial change the update actually makes.
-  if (!text.includes("40 tabs")) {
-    throw new Error("text must name the 40 tabs");
+  if (!text.includes("40 unsaved tabs hold the payment")) {
+    throw new Error("text must name the tabs holding the payment");
   }
-  if (!text.includes("rename Sleep to Rest")) {
-    throw new Error("text must name the trivial update change");
+  // Comedic timing guard: the restart takes one second longer than
+  // the code lives, and the system confesses it timed the race.
+  if (!text.includes("this restart takes 31")) {
+    throw new Error("text must state the 31-second restart");
+  }
+  if (!text.includes("I timed it so you start over")) {
+    throw new Error("text must carry the timing confession");
+  }
+  // Race order guard: the 30-second expiry must be read before the
+  // 31-second restart, so the one-second loss lands in one glance.
+  if (
+    text.indexOf("expires in 30 seconds") >
+    text.indexOf("this restart takes 31")
+  ) {
+    throw new Error("the 30-second expiry must precede the 31-second restart");
   }
 }
 
