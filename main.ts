@@ -8,13 +8,14 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 
-// The popup, exactly as submitted (round 2 revision). One scene, read
-// once: a bank code that expires in 30 seconds against a restart that
-// takes 31, with the payment sitting in 40 unsaved tabs. The system
-// confesses it timed the race, and the second button is a false choice
-// because the code expires either way.
+// The popup, exactly as submitted (final revision). The system confesses
+// it waited for the worst second: a bank code with 30 seconds left, the
+// rent sitting in 40 unsaved tabs, and the landlord already typing. The
+// restart takes 31 seconds, so the code dies one second early, all so
+// one button can wear a hat. The second button is a false choice because
+// the code expires either way.
 const POPUP =
-  "Restart required: your bank code expires in 30 seconds, this restart takes 31, and your 40 unsaved tabs hold the payment. I timed it so you start over. [Restart now] [Expire anyway]";
+  "Restart required: I waited until your bank code had 30 seconds, rent in 40 unsaved tabs, landlord typing. Restart takes 31 to give one button a hat. [Now] [Expire anyway]";
 
 function validate(text: string): void {
   if (text.length < 1 || text.length > 199) {
@@ -39,37 +40,39 @@ function validate(text: string): void {
   if (!text.startsWith("Restart required:")) {
     throw new Error("text must open with the popup header");
   }
-  if (!text.includes("[Restart now]")) {
-    throw new Error("text must carry the Restart now button");
+  if (!text.includes("[Now]")) {
+    throw new Error("text must carry the Now button");
   }
   // The false choice: the code expires either way, so the second
   // button offers nothing.
   if (!text.endsWith("[Expire anyway]")) {
     throw new Error("text must end with the false-choice button");
   }
-  // Painful realism guards: the expiring bank code, the payment it
-  // guards, and the 40 unsaved tabs holding it.
-  if (!text.includes("bank code expires in 30 seconds")) {
-    throw new Error("text must name the expiring bank code");
+  // The confession: the system waited for this exact second.
+  if (!text.includes("I waited until your bank code had 30 seconds")) {
+    throw new Error("text must carry the waiting confession");
   }
-  if (!text.includes("40 unsaved tabs hold the payment")) {
-    throw new Error("text must name the tabs holding the payment");
+  // Painful realism guards: the rent in the tabs and the landlord
+  // already typing on the other side.
+  if (!text.includes("rent in 40 unsaved tabs")) {
+    throw new Error("text must name the rent in the tabs");
+  }
+  if (!text.includes("landlord typing")) {
+    throw new Error("text must name the typing landlord");
   }
   // Comedic timing guard: the restart takes one second longer than
-  // the code lives, and the system confesses it timed the race.
-  if (!text.includes("this restart takes 31")) {
-    throw new Error("text must state the 31-second restart");
+  // the code lives, for the sake of a hat on one button.
+  if (!text.includes("Restart takes 31 to give one button a hat")) {
+    throw new Error("text must state the 31-second restart and the hat");
   }
-  if (!text.includes("I timed it so you start over")) {
-    throw new Error("text must carry the timing confession");
+  // Race order guard: the 30-second code must be read before the
+  // 31-second restart, so the one-second loss lands in one glance,
+  // and the landlord must already be typing before either number.
+  if (text.indexOf("had 30 seconds") > text.indexOf("Restart takes 31")) {
+    throw new Error("the 30-second code must precede the 31-second restart");
   }
-  // Race order guard: the 30-second expiry must be read before the
-  // 31-second restart, so the one-second loss lands in one glance.
-  if (
-    text.indexOf("expires in 30 seconds") >
-    text.indexOf("this restart takes 31")
-  ) {
-    throw new Error("the 30-second expiry must precede the 31-second restart");
+  if (text.indexOf("landlord typing") > text.indexOf("Restart takes 31")) {
+    throw new Error("the landlord must be typing before the restart lands");
   }
 }
 
